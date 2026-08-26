@@ -391,7 +391,7 @@ const Home = () => {
                     }}
                     transition={{ duration: 0.6, ease: "easeOut" }}
                   >
-                    <div className="bg-green-400/60 p-2 rounded-sm w-fit border-white border-2">
+                    <div className="bg-green-400/60 p-2 rounded-sm w-fit">
                       <Hammer />
                     </div>
                     <h3 className="mt-2 text-lg">Quality Craftsmanship</h3>
@@ -412,7 +412,7 @@ const Home = () => {
                     }}
                     transition={{ duration: 0.6, ease: "easeOut" }}
                   >
-                    <div className="bg-green-400/60 p-2 rounded-sm w-fit border-white border-2">
+                    <div className="bg-green-400/60 p-2 rounded-sm w-fit">
                       <Cuboid />
                     </div>
                     <h3 className="mt-2 text-lg">End to End Development</h3>
@@ -511,7 +511,7 @@ const Home = () => {
               lasting together.
             </motion.p>
 
-            <div className="flex flex-col md:flex-row items-stretch justify-between gap-8">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
               <motion.div
                 className="flex-1 flex flex-col gap-6"
                 initial={{ opacity: 0, y: 30 }}
@@ -520,7 +520,7 @@ const Home = () => {
                 transition={{ duration: 0.6, ease: "easeOut" }}
               >
                 <div className="flex items-center gap-3">
-                  <div className="bg-green-400/60 p-2 rounded-sm w-fit border-white border-2">
+                  <div className="bg-green-400/60 p-2 rounded-sm w-fit">
                     <MapPin size={20} />
                   </div>
                   <div>
@@ -535,7 +535,7 @@ const Home = () => {
                   href="tel:+2348113636940"
                   className="flex items-center gap-3 group"
                 >
-                  <div className="bg-green-400/60 p-2 rounded-sm w-fit border-white border-2">
+                  <div className="bg-green-400/60 p-2 rounded-sm w-fit">
                     <Phone size={20} />
                   </div>
                   <div>
@@ -550,7 +550,7 @@ const Home = () => {
                   href="mailto:scapesnkraft@gmail.com"
                   className="flex items-center gap-3 group"
                 >
-                  <div className="bg-green-400/60 p-2 rounded-sm w-fit border-white border-2">
+                  <div className="bg-green-400/60 p-2 rounded-sm w-fit">
                     <Mail size={20} />
                   </div>
                   <div>
@@ -578,7 +578,7 @@ const Home = () => {
                     value={contactForm.name}
                     onChange={handleContactChange}
                     required
-                    className="flex-1 border border-black/10 rounded-sm px-4 py-3 text-sm outline-none focus:border-[#256a48] transition-colors"
+                    className="flex-1 border border-black/10 rounded-sm px-4 py-3 text-base md:text-sm outline-none focus:border-[#256a48] transition-colors"
                   />
                   <input
                     type="email"
@@ -587,7 +587,7 @@ const Home = () => {
                     value={contactForm.email}
                     onChange={handleContactChange}
                     required
-                    className="flex-1 border border-black/10 rounded-sm px-4 py-3 text-sm outline-none focus:border-[#256a48] transition-colors"
+                    className="flex-1 border border-black/10 rounded-sm px-4 py-3 text-base md:text-sm outline-none focus:border-[#256a48] transition-colors"
                   />
                 </div>
 
@@ -598,12 +598,12 @@ const Home = () => {
                   onChange={handleContactChange}
                   required
                   rows={5}
-                  className="border border-black/10 rounded-sm px-4 py-3 text-sm outline-none focus:border-[#256a48] transition-colors resize-none"
+                  className="border border-black/10 rounded-sm px-4 py-3 text-base md:text-sm outline-none focus:border-[#256a48] transition-colors resize-none"
                 />
 
                 <button
                   type="submit"
-                  className="bg-[#256a48] text-white text-sm font-semibold px-8 py-3 rounded-sm shadow-md w-fit"
+                  className="bg-[#256a48] text-white text-sm font-semibold px-8 py-3 rounded-sm shadow-md md:w-fit"
                 >
                   Send Message
                 </button>
