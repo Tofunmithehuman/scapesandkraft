@@ -53,7 +53,7 @@ const AdminLoginContent = () => {
           value={form.username}
           onChange={handleChange}
           required
-          className="border border-black/10 rounded-sm px-4 py-3 text-sm outline-none focus:border-[#256a48] transition-colors"
+          className="border border-black/10 rounded-sm px-4 py-3 text-base outline-none focus:border-[#256a48] transition-colors"
         />
 
         <input
@@ -63,7 +63,7 @@ const AdminLoginContent = () => {
           value={form.password}
           onChange={handleChange}
           required
-          className="border border-black/10 rounded-sm px-4 py-3 text-sm outline-none focus:border-[#256a48] transition-colors"
+          className="border border-black/10 rounded-sm px-4 py-3 text-base outline-none focus:border-[#256a48] transition-colors"
         />
 
         <button
