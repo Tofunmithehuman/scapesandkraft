@@ -1,9 +1,10 @@
-import { useParams, Link, Navigate } from "react-router-dom";
+import { useParams, Link } from "react-router-dom";
 import { useEffect } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import { motion } from "framer-motion";
 import { ArrowLeft, Calendar, Clock } from "lucide-react";
 import Footer from "../components/Footer";
-import { blogPosts } from "../data/blogPosts";
+import { fetchBlogBySlug, clearCurrentBlog } from "../redux/slices/blogSlice";
 
 const BackToBlog = ({ className = "" }) => (
   <Link
@@ -16,13 +17,33 @@ const BackToBlog = ({ className = "" }) => (
 
 const BlogPost = () => {
   const { slug } = useParams();
-  const post = blogPosts.find((p) => p.slug === slug);
+  const dispatch = useDispatch();
+  const post = useSelector((state) => state.blog.current);
+  const status = useSelector((state) => state.blog.status);
+  const error = useSelector((state) => state.blog.error);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
-  }, [slug]);
+    dispatch(fetchBlogBySlug(slug));
+    return () => dispatch(clearCurrentBlog());
+  }, [slug, dispatch]);
 
-  if (!post) return <Navigate to="/#blog" replace />;
+  if (status === "loading" || status === "idle") {
+    return (
+      <div className="bg-[#f0f1f2] min-h-screen flex items-center justify-center">
+        <p className="text-black/50 text-sm">Loading post...</p>
+      </div>
+    );
+  }
+
+  if (status === "failed" || !post) {
+    return (
+      <div className="bg-[#f0f1f2] min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center">
+        <p className="text-black/70">{error || "This post could not be found."}</p>
+        <BackToBlog />
+      </div>
+    );
+  }
 
   const readingTime = Math.max(
     1,

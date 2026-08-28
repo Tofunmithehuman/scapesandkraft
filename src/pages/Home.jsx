@@ -1,5 +1,6 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
+import { useDispatch, useSelector } from "react-redux";
 import {
   motion,
   useInView,
@@ -16,19 +17,16 @@ import {
   Phone,
   Mail,
 } from "lucide-react";
-import { blogPosts } from "../data/blogPosts";
 import Navigation from "../components/Navigation";
 import Footer from "../components/Footer";
 import mainBg from "../assets/mainbg.jpg";
+import { fetchImages } from "../redux/slices/gallerySlice";
+import { fetchBlogs } from "../redux/slices/blogSlice";
+import { submitContact, resetContact } from "../redux/slices/contactSlice";
 
-const galleryImages = [
-  { src: mainBg, title: "Lekki Coastal Road" },
-  { src: mainBg, title: "Lekki Coastal Road" },
-  { src: mainBg, title: "Ikoyi Residence" },
-  { src: mainBg, title: "Ikoyi Residence" },
-  { src: mainBg, title: "Victoria Island Tower" },
-  { src: mainBg, title: "Victoria Island Tower" },
-];
+// NOTE: gallery images and blog posts used to be hard-coded here. They now
+// come from the backend (MongoDB) via Redux - see redux/slices/gallerySlice.js
+// and redux/slices/blogSlice.js. Manage them from /admin.
 
 const BlurText = ({ text, className, isInView }) => {
   const lines = text.split("\n");
@@ -100,7 +98,7 @@ const useIsTabletDown = () => {
 const GalleryCarousel = ({ images, interval = 4000 }) => {
   const isTabletDown = useIsTabletDown();
   const pageSize = isTabletDown ? 1 : 2;
-  const pageCount = Math.ceil(images.length / pageSize);
+  const pageCount = Math.max(1, Math.ceil(images.length / pageSize));
   const [page, setPage] = useState(0);
   const [direction, setDirection] = useState(1);
   const [isPaused, setIsPaused] = useState(false);
@@ -134,6 +132,14 @@ const GalleryCarousel = ({ images, interval = 4000 }) => {
     exit: (dir) => ({ opacity: 0, x: dir > 0 ? -40 : 40 }),
   };
 
+  if (images.length === 0) {
+    return (
+      <p className="text-black/50 text-sm">
+        No gallery images yet - add some from the admin dashboard.
+      </p>
+    );
+  }
+
   return (
     <div
       onMouseEnter={() => setIsPaused(true)}
@@ -151,8 +157,8 @@ const GalleryCarousel = ({ images, interval = 4000 }) => {
             transition={{ duration: 0.4, ease: "easeOut" }}
             className="absolute inset-0 grid grid-cols-1 sm:grid-cols-2 gap-4"
           >
-            {currentImages.map((img, i) => (
-              <GalleryItem key={i} src={img.src} title={img.title} />
+            {currentImages.map((img) => (
+              <GalleryItem key={img._id} src={img.imageUrl} title={img.title} />
             ))}
           </motion.div>
         </AnimatePresence>
@@ -235,25 +241,44 @@ const Home = () => {
 
   const location = useLocation();
   const navigate = useNavigate();
+  const dispatch = useDispatch();
+
+  const galleryImages = useSelector((state) => state.gallery.items);
+  const blogPosts = useSelector((state) => state.blog.items);
+  const contactStatus = useSelector((state) => state.contact.status);
+  const contactSuccessMessage = useSelector((state) => state.contact.successMessage);
+  const contactErrorMessage = useSelector((state) => state.contact.error);
+
+  useEffect(() => {
+    dispatch(fetchImages());
+    dispatch(fetchBlogs());
+  }, [dispatch]);
 
   const [contactForm, setContactForm] = useState({
     name: "",
     email: "",
     message: "",
   });
-  const [contactStatus, setContactStatus] = useState("");
 
   const handleContactChange = (e) => {
     const { name, value } = e.target;
     setContactForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleContactSubmit = (e) => {
+  const handleContactSubmit = async (e) => {
     e.preventDefault();
-    // TODO: wire this up to your email service / backend endpoint.
-    setContactStatus("Thanks! We'll get back to you shortly.");
-    setContactForm({ name: "", email: "", message: "" });
+    const result = await dispatch(submitContact(contactForm));
+    if (submitContact.fulfilled.match(result)) {
+      setContactForm({ name: "", email: "", message: "" });
+    }
   };
+
+  useEffect(() => {
+    if (contactStatus === "succeeded") {
+      const timer = setTimeout(() => dispatch(resetContact()), 6000);
+      return () => clearTimeout(timer);
+    }
+  }, [contactStatus, dispatch]);
 
   useEffect(() => {
     if (!location.hash) return;
@@ -469,22 +494,28 @@ const Home = () => {
               team behind them.
             </motion.p>
 
-            <motion.div
-              className="flex flex-col sm:flex-row items-stretch justify-between gap-8"
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, margin: "-100px" }}
-              variants={{
-                hidden: {},
-                visible: {
-                  transition: { staggerChildren: 0.15, delayChildren: 0.2 },
-                },
-              }}
-            >
-              {blogPosts.map((post) => (
-                <BlogCard key={post.slug} {...post} />
-              ))}
-            </motion.div>
+            {blogPosts.length === 0 ? (
+              <p className="text-black/50 text-sm">
+                No blog posts yet - add some from the admin dashboard.
+              </p>
+            ) : (
+              <motion.div
+                className="flex flex-col sm:flex-row items-stretch justify-between gap-8"
+                initial="hidden"
+                whileInView="visible"
+                viewport={{ once: true, margin: "-100px" }}
+                variants={{
+                  hidden: {},
+                  visible: {
+                    transition: { staggerChildren: 0.15, delayChildren: 0.2 },
+                  },
+                }}
+              >
+                {blogPosts.map((post) => (
+                  <BlogCard key={post.slug} {...post} />
+                ))}
+              </motion.div>
+            )}
           </section>
 
           {/* Contact */}
@@ -603,13 +634,17 @@ const Home = () => {
 
                 <button
                   type="submit"
-                  className="bg-[#256a48] text-white text-sm font-semibold px-8 py-3 rounded-sm shadow-md md:w-fit"
+                  disabled={contactStatus === "loading"}
+                  className="bg-[#256a48] text-white text-sm font-semibold px-8 py-3 rounded-sm shadow-md md:w-fit disabled:opacity-60"
                 >
-                  Send Message
+                  {contactStatus === "loading" ? "Sending..." : "Send Message"}
                 </button>
 
-                {contactStatus && (
-                  <p className="text-sm text-[#256a48]">{contactStatus}</p>
+                {contactStatus === "succeeded" && (
+                  <p className="text-sm text-[#256a48]">{contactSuccessMessage}</p>
+                )}
+                {contactStatus === "failed" && (
+                  <p className="text-sm text-red-600">{contactErrorMessage}</p>
                 )}
               </motion.form>
             </div>
