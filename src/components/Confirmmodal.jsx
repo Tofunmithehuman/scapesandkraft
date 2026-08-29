@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 
-// Generic confirm dialog. Controlled via `open`; parent owns the target/id.
 const ConfirmModal = ({
   open,
   title = "Are you sure?",

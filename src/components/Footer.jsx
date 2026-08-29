@@ -2,11 +2,11 @@ import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import Logo from "../assets/logo.png";
 
-const FacebookIcon = (props) => (
-  <svg viewBox="0 0 24 24" fill="currentColor" {...props}>
-    <path d="M13.5 21v-7.2h2.4l.36-2.8h-2.76v-1.8c0-.81.22-1.36 1.39-1.36h1.48V5.32c-.26-.03-1.14-.11-2.17-.11-2.15 0-3.62 1.31-3.62 3.72v2.07H8.18v2.8h2.4V21h2.92Z" />
-  </svg>
-);
+// const FacebookIcon = (props) => (
+//   <svg viewBox="0 0 24 24" fill="currentColor" {...props}>
+//     <path d="M13.5 21v-7.2h2.4l.36-2.8h-2.76v-1.8c0-.81.22-1.36 1.39-1.36h1.48V5.32c-.26-.03-1.14-.11-2.17-.11-2.15 0-3.62 1.31-3.62 3.72v2.07H8.18v2.8h2.4V21h2.92Z" />
+//   </svg>
+// );
 
 const InstagramIcon = (props) => (
   <svg
@@ -30,16 +30,10 @@ const WhatsappIcon = (props) => (
   </svg>
 );
 
-// TODO: swap in your real profile URLs and WhatsApp number.
 const SOCIAL_LINKS = [
-  // {
-  //   name: "Facebook",
-  //   href: "https://facebook.com/scapesandkraft",
-  //   Icon: FacebookIcon,
-  // },
   {
     name: "Instagram",
-    href: "https://www.instagram.com/scapesandkraftt",
+    href: "https://www.instagram.com/scapesandkraft",
     Icon: InstagramIcon,
   },
   {

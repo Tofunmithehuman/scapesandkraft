@@ -40,8 +40,6 @@ const itemVariants = {
   },
 };
 
-// Measures the mobile menu container so the reveal circle can be sized
-// large enough to cover the full screen regardless of viewport height.
 const useDimensions = (ref) => {
   const dimensions = useRef({ width: 0, height: 0 });
   useEffect(() => {
@@ -59,7 +57,6 @@ const Navigation = () => {
   const { height } = useDimensions(containerRef);
   const navigate = useNavigate();
 
-  // Lock body scroll while the mobile menu is open.
   useEffect(() => {
     document.body.style.overflow = isOpen ? "hidden" : "unset";
     return () => {
@@ -67,7 +64,6 @@ const Navigation = () => {
     };
   }, [isOpen]);
 
-  // Close on Escape for keyboard users.
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e) => {
@@ -77,8 +73,6 @@ const Navigation = () => {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [isOpen]);
 
-  // Close the menu first, then navigate once the collapse animation
-  // has started, so the reveal/close motion doesn't get cut off.
   const handleNavigation = (to) => {
     setIsOpen(false);
     setTimeout(() => navigate(to), 350);

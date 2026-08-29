@@ -14,8 +14,6 @@ import {
 
 const emptyForm = { title: "", category: "", excerpt: "", content: "", date: "" };
 
-// Toasts need to render inside the provider, so the provider wraps a
-// separate inner component rather than AdminBlogs itself.
 const AdminBlogs = () => (
   <ToastProvider>
     <AdminBlogsContent />
@@ -39,7 +37,6 @@ const AdminBlogsContent = () => {
 
   useEffect(() => {
     if (actionError) toast.error(actionError);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [actionError]);
 
   const atLimit = items.length >= MAX_BLOG_POSTS && !editingId;

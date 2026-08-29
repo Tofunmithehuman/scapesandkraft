@@ -1,11 +1,15 @@
-import { createContext, useCallback, useContext, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useRef,
+  useState,
+} from "react";
 
 const ToastContext = createContext(null);
 
 let idCounter = 0;
 
-// Wrap a subtree with <ToastProvider> to enable toast.success()/toast.error()
-// via useToast() anywhere inside it. Renders its own fixed-position stack.
 export const ToastProvider = ({ children }) => {
   const [toasts, setToasts] = useState([]);
   const timers = useRef({});

@@ -24,10 +24,6 @@ import { fetchImages } from "../redux/slices/gallerySlice";
 import { fetchBlogs } from "../redux/slices/blogSlice";
 import { submitContact, resetContact } from "../redux/slices/contactSlice";
 
-// NOTE: gallery images and blog posts used to be hard-coded here. They now
-// come from the backend (MongoDB) via Redux - see redux/slices/gallerySlice.js
-// and redux/slices/blogSlice.js. Manage them from /admin.
-
 const BlurText = ({ text, className, isInView }) => {
   const lines = text.split("\n");
   let globalIndex = 0;
@@ -246,7 +242,9 @@ const Home = () => {
   const galleryImages = useSelector((state) => state.gallery.items);
   const blogPosts = useSelector((state) => state.blog.items);
   const contactStatus = useSelector((state) => state.contact.status);
-  const contactSuccessMessage = useSelector((state) => state.contact.successMessage);
+  const contactSuccessMessage = useSelector(
+    (state) => state.contact.successMessage,
+  );
   const contactErrorMessage = useSelector((state) => state.contact.error);
 
   useEffect(() => {
@@ -290,12 +288,7 @@ const Home = () => {
       });
     }
 
-    // Once the hash has been handled, strip it from the URL. Otherwise the
-    // "#blog" hash stays in the address bar and a page refresh (or the
-    // ScrollToTop effect re-running) would jump straight back into the
-    // blog section instead of starting at the top of the page.
     navigate(location.pathname + location.search, { replace: true });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.hash]);
 
   return (
@@ -641,7 +634,9 @@ const Home = () => {
                 </button>
 
                 {contactStatus === "succeeded" && (
-                  <p className="text-sm text-[#256a48]">{contactSuccessMessage}</p>
+                  <p className="text-sm text-[#256a48]">
+                    {contactSuccessMessage}
+                  </p>
                 )}
                 {contactStatus === "failed" && (
                   <p className="text-sm text-red-600">{contactErrorMessage}</p>

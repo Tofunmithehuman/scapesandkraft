@@ -12,8 +12,6 @@ import {
   MAX_GALLERY_IMAGES,
 } from "../../redux/slices/gallerySlice";
 
-// Toasts need to render inside the provider, so the provider wraps a
-// separate inner component rather than AdminGallery itself.
 const AdminGallery = () => (
   <ToastProvider>
     <AdminGalleryContent />
@@ -37,7 +35,6 @@ const AdminGalleryContent = () => {
 
   useEffect(() => {
     if (actionError) toast.error(actionError);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [actionError]);
 
   const atLimit = items.length >= MAX_GALLERY_IMAGES && !editingId;
@@ -60,7 +57,9 @@ const AdminGalleryContent = () => {
     setSubmitting(true);
 
     if (editingId) {
-      const result = await dispatch(updateImage({ id: editingId, title, file }));
+      const result = await dispatch(
+        updateImage({ id: editingId, title, file }),
+      );
       if (updateImage.fulfilled.match(result)) toast.success("Image updated.");
     } else {
       const result = await dispatch(addImage({ title, file }));
@@ -89,7 +88,9 @@ const AdminGalleryContent = () => {
   return (
     <AdminLayout>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-6">
-        <h2 className="text-xl sm:text-2xl font-bold text-black/90">Gallery Images</h2>
+        <h2 className="text-xl sm:text-2xl font-bold text-black/90">
+          Gallery Images
+        </h2>
         <span className="text-sm text-black/50">
           {items.length} / {MAX_GALLERY_IMAGES} used
         </span>
@@ -145,15 +146,21 @@ const AdminGalleryContent = () => {
 
       {atLimit && (
         <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-sm px-4 py-2 mb-6">
-          You&apos;ve reached the {MAX_GALLERY_IMAGES}-image limit. Delete an image to add a new one.
+          You&apos;ve reached the {MAX_GALLERY_IMAGES}-image limit. Delete an
+          image to add a new one.
         </p>
       )}
 
-      {status === "loading" && <p className="text-sm text-black/50">Loading...</p>}
+      {status === "loading" && (
+        <p className="text-sm text-black/50">Loading...</p>
+      )}
 
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4">
         {items.map((image) => (
-          <div key={image._id} className="bg-white rounded-sm shadow-sm overflow-hidden">
+          <div
+            key={image._id}
+            className="bg-white rounded-sm shadow-sm overflow-hidden"
+          >
             <img
               src={image.imageUrl}
               alt={image.title}

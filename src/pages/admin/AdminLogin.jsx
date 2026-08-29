@@ -4,8 +4,6 @@ import { useNavigate } from "react-router-dom";
 import { login, selectIsAuthenticated } from "../../redux/slices/authSlice";
 import { ToastProvider, useToast } from "../../components/Toastprovider";
 
-// Toasts need to render inside the provider, so the provider wraps a
-// separate inner component rather than AdminLogin itself.
 const AdminLogin = () => (
   <ToastProvider>
     <AdminLoginContent />
@@ -27,7 +25,6 @@ const AdminLoginContent = () => {
 
   useEffect(() => {
     if (error) toast.error(error);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [error]);
 
   const handleChange = (e) =>

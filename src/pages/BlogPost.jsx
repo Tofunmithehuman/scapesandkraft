@@ -39,7 +39,9 @@ const BlogPost = () => {
   if (status === "failed" || !post) {
     return (
       <div className="bg-[#f0f1f2] min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center">
-        <p className="text-black/70">{error || "This post could not be found."}</p>
+        <p className="text-black/70">
+          {error || "This post could not be found."}
+        </p>
         <BackToBlog />
       </div>
     );
