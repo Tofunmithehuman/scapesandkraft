@@ -1,10 +1,11 @@
 import { useEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { Video } from "./Media";
 
 const buttonClass =
   "bg-[#256a48] hover:bg-[#1e5539] text-white p-2.5 rounded-sm shadow-md transition-colors";
 
-// Full screen image viewer. <dialog> traps focus and closes on Escape for us.
+// Full screen image and video viewer. <dialog> traps focus and closes on Escape for us.
 const Lightbox = ({ images, index, onChange, onClose }) => {
   const ref = useRef(null);
   const many = images.length > 1;
@@ -21,6 +22,8 @@ const Lightbox = ({ images, index, onChange, onClose }) => {
   }, []);
 
   const handleKeyDown = (e) => {
+    // On a video, the arrow keys belong to its own controls (seeking)
+    if (e.target.tagName === "VIDEO") return;
     if (many && e.key === "ArrowLeft") step(-1);
     if (many && e.key === "ArrowRight") step(1);
   };
@@ -53,11 +56,22 @@ const Lightbox = ({ images, index, onChange, onClose }) => {
           onClick={(e) => e.target === e.currentTarget && onClose()}
         >
           {/* The height limit leaves room for the close button, title and arrows */}
+          {current.type === "video" ? (
+            <Video
+              key={current.src}
+              url={current.src}
+              controls
+              autoPlay
+              aria-label={current.title}
+              className="w-full h-[calc(100dvh-15rem)] object-contain"
+            />
+          ) : (
           <img
             src={current.src}
             alt={current.title}
             className="max-w-full max-h-[calc(100dvh-15rem)] object-contain rounded-sm shadow-lg"
           />
+          )}
           <div className="flex items-center justify-center gap-2 max-w-full">
             <span className="h-3 w-3 shrink-0 rounded-full bg-[#256a48]" />
             <h2 className="text-lg font-semibold text-black/90 text-center">
@@ -68,13 +82,13 @@ const Lightbox = ({ images, index, onChange, onClose }) => {
 
         {many && (
           <div className="flex items-center justify-center gap-6 pb-6">
-            <button type="button" onClick={() => step(-1)} aria-label="Previous image" className={buttonClass}>
+            <button type="button" onClick={() => step(-1)} aria-label="Previous" className={buttonClass}>
               <ChevronLeft size={20} />
             </button>
             <p className="text-sm text-black/60 min-w-16 text-center">
               {index + 1} of {images.length}
             </p>
-            <button type="button" onClick={() => step(1)} aria-label="Next image" className={buttonClass}>
+            <button type="button" onClick={() => step(1)} aria-label="Next" className={buttonClass}>
               <ChevronRight size={20} />
             </button>
           </div>

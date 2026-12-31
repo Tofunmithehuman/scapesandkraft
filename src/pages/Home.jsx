@@ -87,6 +87,12 @@ const GalleryItem = ({
         />
         <button
           type="button"
+          onClick={onOpen}
+          aria-label={`Watch ${title} full screen`}
+          className="absolute inset-0 w-full h-full cursor-zoom-in"
+        />
+        <button
+          type="button"
           onClick={onToggleSound}
           aria-label={soundOn ? `Mute ${title}` : `Unmute ${title}`}
           className="absolute top-4 right-4 z-10 bg-black/60 text-white p-2 rounded-full"
@@ -146,8 +152,6 @@ const GalleryCarousel = ({ images, interval = 6000 }) => {
   const [openIndex, setOpenIndex] = useState(null); // image shown full screen
   const isOpen = openIndex !== null;
 
-  // Videos have their own controls, so the viewer only steps through images
-  const photos = images.filter((img) => img.mediaType !== "video");
 
   useEffect(() => {
     setPage((p) => Math.min(p, pageCount - 1));
@@ -210,9 +214,10 @@ const GalleryCarousel = ({ images, interval = 6000 }) => {
                   src={img.imageUrl}
                   title={img.title}
                   mediaType={img.mediaType}
-                  onOpen={() =>
-                    setOpenIndex(photos.findIndex((p) => p._id === img._id))
-                  }
+                  onOpen={() => {
+                    setSoundId(null); // don't play the sound twice
+                    setOpenIndex(images.findIndex((p) => p._id === img._id));
+                  }}
                   soundOn={soundId === img._id}
                   onToggleSound={() =>
                     setSoundId((id) => (id === img._id ? null : img._id))
@@ -246,7 +251,11 @@ const GalleryCarousel = ({ images, interval = 6000 }) => {
 
       {isOpen && (
         <Lightbox
-          images={photos.map((p) => ({ src: p.imageUrl, title: p.title }))}
+          images={images.map((p) => ({
+            src: p.imageUrl,
+            title: p.title,
+            type: p.mediaType,
+          }))}
           index={openIndex}
           onChange={setOpenIndex}
           onClose={() => setOpenIndex(null)}

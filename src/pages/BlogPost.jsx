@@ -2,9 +2,10 @@ import { useParams, Link } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { motion } from "framer-motion";
-import { ArrowLeft, Calendar, Clock } from "lucide-react";
+import { ArrowLeft, Calendar, Clock, Play } from "lucide-react";
 import Footer from "../components/Footer";
-import { Video, FramedImage } from "../components/Media";
+import { FramedImage } from "../components/Media";
+import { videoPoster } from "../utils/media";
 import Lightbox from "../components/Lightbox";
 import { fetchBlogBySlug, clearCurrentBlog } from "../redux/slices/blogSlice";
 
@@ -55,11 +56,15 @@ const BlogPost = () => {
     Math.round(post.content.split(/\s+/).length / 200),
   );
 
-  // Cover first, then the other images. Videos have their own full screen button.
-  const photos = [
-    post.image,
-    ...(post.media ?? []).filter((m) => m.type === "image").map((m) => m.url),
-  ].map((src) => ({ src, title: post.title }));
+  // Everything the full screen viewer can step through, cover first
+  const slides = [
+    { src: post.image, title: post.title },
+    ...(post.media ?? []).map((m) => ({
+      src: m.url,
+      title: post.title,
+      type: m.type,
+    })),
+  ];
 
   return (
     <div className="bg-[#f0f1f2] min-h-screen">
@@ -114,7 +119,11 @@ const BlogPost = () => {
             aria-label="View cover image full screen"
             className="block w-full h-full cursor-zoom-in"
           >
-            <FramedImage src={post.image} alt={post.title} className="w-full h-full" />
+            <FramedImage
+              src={post.image}
+              alt={post.title}
+              className="w-full h-full"
+            />
           </button>
         </motion.div>
       </div>
@@ -136,18 +145,28 @@ const BlogPost = () => {
           <div className="mt-12 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 items-start">
             {post.media.map((m, i) =>
               m.type === "video" ? (
-                <Video
+                <button
                   key={m._id}
-                  url={m.url}
-                  controls
-                  aria-label={`${post.title}, video ${i + 1}`}
-                  className="col-span-2 w-full h-auto max-h-[70vh] bg-black rounded-sm"
-                />
+                  type="button"
+                  onClick={() => setOpenIndex(i + 1)}
+                  aria-label={`Watch video ${i + 1} full screen`}
+                  className="relative block w-full cursor-pointer"
+                >
+                  <img
+                    src={videoPoster(m.url)}
+                    alt=""
+                    loading="lazy"
+                    className="w-full h-auto rounded-sm"
+                  />
+                  <span className="absolute inset-0 m-auto h-12 w-12 flex items-center justify-center rounded-full bg-[#256a48] text-white shadow-lg">
+                    <Play size={22} fill="currentColor" />
+                  </span>
+                </button>
               ) : (
                 <button
                   key={m._id}
                   type="button"
-                  onClick={() => setOpenIndex(photos.findIndex((p) => p.src === m.url))}
+                  onClick={() => setOpenIndex(i + 1)}
                   aria-label={`View photo ${i + 1} full screen`}
                   className="block w-full cursor-zoom-in"
                 >
@@ -177,7 +196,7 @@ const BlogPost = () => {
 
       {openIndex !== null && (
         <Lightbox
-          images={photos}
+          images={slides}
           index={openIndex}
           onChange={setOpenIndex}
           onClose={() => setOpenIndex(null)}
