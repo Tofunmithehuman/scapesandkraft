@@ -11,6 +11,8 @@ import {
   clearGalleryError,
   MAX_GALLERY_IMAGES,
 } from "../../redux/slices/gallerySlice";
+import { Video, FilePreview } from "../../components/Media";
+import { checkFile, MEDIA_ACCEPT, MAX_IMAGE_MB, MAX_VIDEO_MB } from "../../utils/media";
 
 const AdminGallery = () => (
   <ToastProvider>
@@ -27,6 +29,8 @@ const AdminGalleryContent = () => {
   const [file, setFile] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [inputKey, setInputKey] = useState(0); // remounts the file input to clear it
   const [deleteTarget, setDeleteTarget] = useState(null);
 
   useEffect(() => {
@@ -43,6 +47,19 @@ const AdminGalleryContent = () => {
     setTitle("");
     setFile(null);
     setEditingId(null);
+    setInputKey((k) => k + 1);
+  };
+
+  const handleFileChange = (e) => {
+    const picked = e.target.files[0] || null;
+    const problem = picked && checkFile(picked);
+    if (problem) {
+      toast.error(problem);
+      e.target.value = "";
+      setFile(null);
+      return;
+    }
+    setFile(picked);
   };
 
   const handleSubmit = async (e) => {
@@ -50,30 +67,32 @@ const AdminGalleryContent = () => {
     dispatch(clearGalleryError());
 
     if (!editingId && !file) {
-      toast.error("An image file is required.");
+      toast.error("An image or video file is required.");
       return;
     }
 
     setSubmitting(true);
+    setProgress(0);
 
-    if (editingId) {
-      const result = await dispatch(
-        updateImage({ id: editingId, title, file }),
-      );
-      if (updateImage.fulfilled.match(result)) toast.success("Image updated.");
-    } else {
-      const result = await dispatch(addImage({ title, file }));
-      if (addImage.fulfilled.match(result)) toast.success("Image added.");
-    }
+    const action = editingId ? updateImage : addImage;
+    const result = await dispatch(
+      action({ id: editingId, title, file, onProgress: setProgress }),
+    );
 
     setSubmitting(false);
-    resetForm();
+
+    // Keep the form filled in if the upload failed, so it can be retried
+    if (action.fulfilled.match(result)) {
+      toast.success(editingId ? "Item updated." : "Item added.");
+      resetForm();
+    }
   };
 
   const handleEdit = (image) => {
     setEditingId(image._id);
     setTitle(image.title);
     setFile(null);
+    setInputKey((k) => k + 1);
   };
 
   const handleDelete = (id) => setDeleteTarget(id);
@@ -82,14 +101,14 @@ const AdminGalleryContent = () => {
     const id = deleteTarget;
     setDeleteTarget(null);
     const result = await dispatch(deleteImage(id));
-    if (deleteImage.fulfilled.match(result)) toast.success("Image deleted.");
+    if (deleteImage.fulfilled.match(result)) toast.success("Item deleted.");
   };
 
   return (
     <AdminLayout>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-6">
         <h2 className="text-xl sm:text-2xl font-bold text-black/90">
-          Gallery Images
+          Gallery
         </h2>
         <span className="text-sm text-black/50">
           {items.length} / {MAX_GALLERY_IMAGES} used
@@ -114,14 +133,21 @@ const AdminGalleryContent = () => {
 
         <div className="flex-1 w-full">
           <label className="text-xs font-semibold text-black/60">
-            Image {editingId && "(leave empty to keep current)"}
+            Image or video {editingId && "(leave empty to keep current)"}
           </label>
           <input
+            key={inputKey}
             type="file"
-            accept="image/*"
-            onChange={(e) => setFile(e.target.files[0])}
+            accept={MEDIA_ACCEPT}
+            onChange={handleFileChange}
             className="w-full mt-1 text-sm"
           />
+          <p className="text-xs text-black/50 mt-1">
+            Images up to {MAX_IMAGE_MB}MB, videos up to {MAX_VIDEO_MB}MB
+          </p>
+          {file && (
+            <FilePreview file={file} className="mt-2 h-24 rounded-sm object-cover" />
+          )}
         </div>
 
         <div className="flex gap-2 w-full sm:w-auto">
@@ -130,7 +156,13 @@ const AdminGalleryContent = () => {
             disabled={submitting || atLimit}
             className="bg-[#256a48] text-white text-sm font-semibold px-6 py-2.5 rounded-sm shadow-md disabled:opacity-50 whitespace-nowrap flex-1 sm:flex-none"
           >
-            {editingId ? "Save changes" : "Add image"}
+            {submitting
+              ? progress < 100
+                ? `Uploading ${progress}%`
+                : "Processing..."
+              : editingId
+                ? "Save changes"
+                : "Add to gallery"}
           </button>
           {editingId && (
             <button
@@ -146,8 +178,8 @@ const AdminGalleryContent = () => {
 
       {atLimit && (
         <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-sm px-4 py-2 mb-6">
-          You&apos;ve reached the {MAX_GALLERY_IMAGES}-image limit. Delete an
-          image to add a new one.
+          You&apos;ve reached the {MAX_GALLERY_IMAGES}-item limit. Delete
+          one to add something new.
         </p>
       )}
 
@@ -161,11 +193,19 @@ const AdminGalleryContent = () => {
             key={image._id}
             className="bg-white rounded-sm shadow-sm overflow-hidden"
           >
-            <img
-              src={image.imageUrl}
-              alt={image.title}
-              className="w-full aspect-square object-cover"
-            />
+            {image.mediaType === "video" ? (
+              <Video
+                url={image.imageUrl}
+                controls
+                className="w-full aspect-square object-cover"
+              />
+            ) : (
+              <img
+                src={image.imageUrl}
+                alt={image.title}
+                className="w-full aspect-square object-cover"
+              />
+            )}
             <div className="p-2.5 sm:p-3">
               <p className="text-xs sm:text-sm font-semibold text-black/80 truncate">
                 {image.title}
@@ -191,7 +231,7 @@ const AdminGalleryContent = () => {
 
       <ConfirmModal
         open={Boolean(deleteTarget)}
-        title="Delete this image?"
+        title="Delete this item?"
         message="This can't be undone."
         confirmLabel="Delete"
         danger

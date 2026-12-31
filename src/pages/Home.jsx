@@ -16,9 +16,12 @@ import {
   MapPin,
   Phone,
   Mail,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import Navigation from "../components/Navigation";
 import Footer from "../components/Footer";
+import { Video } from "../components/Media";
 import mainBg from "../assets/mainbg.jpg";
 import { fetchImages } from "../redux/slices/gallerySlice";
 import { fetchBlogs } from "../redux/slices/blogSlice";
@@ -62,13 +65,34 @@ const BlurText = ({ text, className, isInView }) => {
   );
 };
 
-const GalleryItem = ({ src, title }) => (
+const GalleryItem = ({ src, title, mediaType, soundOn, onToggleSound }) => (
   <div className="relative overflow-hidden rounded-sm group h-full">
-    <img
-      src={src}
-      alt={title}
-      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-    />
+    {mediaType === "video" ? (
+      <>
+        <Video
+          url={src}
+          autoPlay
+          loop
+          muted={!soundOn}
+          aria-label={title}
+          className="w-full h-full object-cover"
+        />
+        <button
+          type="button"
+          onClick={onToggleSound}
+          aria-label={soundOn ? `Mute ${title}` : `Unmute ${title}`}
+          className="absolute top-4 right-4 z-10 bg-black/60 text-white p-2 rounded-full"
+        >
+          {soundOn ? <Volume2 size={18} /> : <VolumeX size={18} />}
+        </button>
+      </>
+    ) : (
+      <img
+        src={src}
+        alt={title}
+        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+      />
+    )}
     <div className="absolute inset-0 bg-linear-to-t from-black/80 from-5% via-black/20 via-40% to-transparent pointer-events-none" />
     <h1 className="absolute bottom-4 left-4 text-white text-xl font-semibold">
       {title}
@@ -98,22 +122,24 @@ const GalleryCarousel = ({ images, interval = 4000 }) => {
   const [page, setPage] = useState(0);
   const [direction, setDirection] = useState(1);
   const [isPaused, setIsPaused] = useState(false);
+  const [soundId, setSoundId] = useState(null); // video playing with sound
 
   useEffect(() => {
     setPage((p) => Math.min(p, pageCount - 1));
   }, [pageCount]);
 
   useEffect(() => {
-    if (pageCount <= 1 || isPaused) return;
+    if (pageCount <= 1 || isPaused || soundId) return;
     const timer = setInterval(() => {
       setDirection(1);
       setPage((p) => (p + 1) % pageCount);
     }, interval);
     return () => clearInterval(timer);
-  }, [pageCount, isPaused, interval]);
+  }, [pageCount, isPaused, soundId, interval]);
 
   const goTo = (newPage, dir) => {
     setDirection(dir);
+    setSoundId(null);
     setPage((newPage + pageCount) % pageCount);
   };
 
@@ -131,7 +157,7 @@ const GalleryCarousel = ({ images, interval = 4000 }) => {
   if (images.length === 0) {
     return (
       <p className="text-black/50 text-sm">
-        No gallery images yet - add some from the admin dashboard.
+        Nothing in the gallery yet - add images or videos from the admin dashboard.
       </p>
     );
   }
@@ -154,7 +180,16 @@ const GalleryCarousel = ({ images, interval = 4000 }) => {
             className="absolute inset-0 grid grid-cols-1 sm:grid-cols-2 gap-4"
           >
             {currentImages.map((img) => (
-              <GalleryItem key={img._id} src={img.imageUrl} title={img.title} />
+              <GalleryItem
+                key={img._id}
+                src={img.imageUrl}
+                title={img.title}
+                mediaType={img.mediaType}
+                soundOn={soundId === img._id}
+                onToggleSound={() =>
+                  setSoundId((id) => (id === img._id ? null : img._id))
+                }
+              />
             ))}
           </motion.div>
         </AnimatePresence>

@@ -11,6 +11,15 @@ import {
   clearBlogError,
   MAX_BLOG_POSTS,
 } from "../../redux/slices/blogSlice";
+import { Video, FilePreview } from "../../components/Media";
+import {
+  checkFile,
+  IMAGE_ACCEPT,
+  MEDIA_ACCEPT,
+  MAX_IMAGE_MB,
+  MAX_VIDEO_MB,
+  MAX_BLOG_MEDIA,
+} from "../../utils/media";
 
 const emptyForm = { title: "", category: "", excerpt: "", content: "", date: "" };
 
@@ -28,7 +37,11 @@ const AdminBlogsContent = () => {
   const [form, setForm] = useState(emptyForm);
   const [file, setFile] = useState(null);
   const [editingId, setEditingId] = useState(null);
+  const [newMedia, setNewMedia] = useState([]); // files waiting to upload
+  const [removeMedia, setRemoveMedia] = useState([]); // ids of saved media
   const [submitting, setSubmitting] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [inputKey, setInputKey] = useState(0); // remounts the cover input to clear it
   const [deleteTarget, setDeleteTarget] = useState(null);
 
   useEffect(() => {
@@ -41,10 +54,54 @@ const AdminBlogsContent = () => {
 
   const atLimit = items.length >= MAX_BLOG_POSTS && !editingId;
 
+  const savedMedia = items.find((b) => b._id === editingId)?.media ?? [];
+  const mediaCount = savedMedia.length - removeMedia.length + newMedia.length;
+
   const resetForm = () => {
     setForm(emptyForm);
     setFile(null);
     setEditingId(null);
+    setNewMedia([]);
+    setRemoveMedia([]);
+    setInputKey((k) => k + 1);
+  };
+
+  const handleCoverChange = (e) => {
+    const picked = e.target.files[0] || null;
+    const problem = picked && checkFile(picked, { allowVideo: false });
+    if (problem) {
+      toast.error(problem);
+      e.target.value = "";
+      setFile(null);
+      return;
+    }
+    setFile(picked);
+  };
+
+  // Each pick adds to the list, so files can come from different folders
+  const handleMediaChange = (e) => {
+    const valid = Array.from(e.target.files).filter((f) => {
+      const problem = checkFile(f);
+      if (problem) toast.error(problem);
+      return !problem;
+    });
+    e.target.value = "";
+
+    const room = MAX_BLOG_MEDIA - mediaCount;
+    if (valid.length > room) {
+      toast.error(`A post can have at most ${MAX_BLOG_MEDIA} media files.`);
+    }
+    setNewMedia((prev) => [...prev, ...valid.slice(0, Math.max(0, room))]);
+  };
+
+  const toggleRemove = (id) => {
+    if (!removeMedia.includes(id)) {
+      setRemoveMedia((prev) => [...prev, id]);
+    } else if (mediaCount < MAX_BLOG_MEDIA) {
+      setRemoveMedia((prev) => prev.filter((x) => x !== id));
+    } else {
+      toast.error("Take out a new file before keeping this one.");
+    }
   };
 
   const handleChange = (e) =>
@@ -60,17 +117,27 @@ const AdminBlogsContent = () => {
     }
 
     setSubmitting(true);
+    setProgress(0);
 
-    if (editingId) {
-      const result = await dispatch(updateBlog({ id: editingId, ...form, file }));
-      if (updateBlog.fulfilled.match(result)) toast.success("Blog post updated.");
-    } else {
-      const result = await dispatch(addBlog({ ...form, file }));
-      if (addBlog.fulfilled.match(result)) toast.success("Blog post added.");
-    }
+    const action = editingId ? updateBlog : addBlog;
+    const result = await dispatch(
+      action({
+        id: editingId,
+        ...form,
+        file,
+        media: newMedia,
+        removeMedia,
+        onProgress: setProgress,
+      }),
+    );
 
     setSubmitting(false);
-    resetForm();
+
+    // Keep the form filled in if the upload failed, so it can be retried
+    if (action.fulfilled.match(result)) {
+      toast.success(editingId ? "Blog post updated." : "Blog post added.");
+      resetForm();
+    }
   };
 
   const handleEdit = (blog) => {
@@ -83,6 +150,9 @@ const AdminBlogsContent = () => {
       date: blog.date,
     });
     setFile(null);
+    setNewMedia([]);
+    setRemoveMedia([]);
+    setInputKey((k) => k + 1);
   };
 
   const handleDelete = (id) => setDeleteTarget(id);
@@ -175,12 +245,71 @@ const AdminBlogsContent = () => {
               Cover image {editingId && "(leave empty to keep current)"}
             </label>
             <input
+              key={inputKey}
               type="file"
-              accept="image/*"
-              onChange={(e) => setFile(e.target.files[0])}
+              accept={IMAGE_ACCEPT}
+              onChange={handleCoverChange}
               className="w-full mt-1 text-sm"
             />
+            {file && (
+              <FilePreview file={file} className="mt-2 h-24 rounded-sm object-cover" />
+            )}
           </div>
+        </div>
+
+        <div>
+          <label className="text-xs font-semibold text-black/60">
+            More images and videos ({mediaCount} / {MAX_BLOG_MEDIA})
+          </label>
+          <input
+            type="file"
+            multiple
+            accept={MEDIA_ACCEPT}
+            onChange={handleMediaChange}
+            disabled={mediaCount >= MAX_BLOG_MEDIA}
+            className="w-full mt-1 text-sm"
+          />
+          <p className="text-xs text-black/50 mt-1">
+            Images up to {MAX_IMAGE_MB}MB each, videos up to {MAX_VIDEO_MB}MB each
+          </p>
+
+          {(savedMedia.length > 0 || newMedia.length > 0) && (
+            <ul className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3 mt-3">
+              {savedMedia.map((m) => {
+                const removing = removeMedia.includes(m._id);
+                return (
+                  <li key={m._id}>
+                    <div className={removing ? "opacity-30" : ""}>
+                      {m.type === "video" ? (
+                        <Video url={m.url} controls className="w-full aspect-square object-cover rounded-sm" />
+                      ) : (
+                        <img src={m.url} alt="" className="w-full aspect-square object-cover rounded-sm" />
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => toggleRemove(m._id)}
+                      className={`text-xs font-semibold mt-1 ${removing ? "text-[#256a48]" : "text-red-600"}`}
+                    >
+                      {removing ? "Keep" : "Remove"}
+                    </button>
+                  </li>
+                );
+              })}
+              {newMedia.map((f, i) => (
+                <li key={`${f.name}-${f.lastModified}-${i}`}>
+                  <FilePreview file={f} className="w-full aspect-square object-cover rounded-sm" />
+                  <button
+                    type="button"
+                    onClick={() => setNewMedia((prev) => prev.filter((x) => x !== f))}
+                    className="text-xs font-semibold mt-1 text-red-600"
+                  >
+                    Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -189,7 +318,13 @@ const AdminBlogsContent = () => {
             disabled={submitting || atLimit}
             className="bg-[#256a48] text-white text-sm font-semibold px-6 py-2.5 rounded-sm shadow-md disabled:opacity-50 w-full sm:w-auto"
           >
-            {editingId ? "Save changes" : "Add post"}
+            {submitting
+              ? progress < 100
+                ? `Uploading ${progress}%`
+                : "Processing..."
+              : editingId
+                ? "Save changes"
+                : "Add post"}
           </button>
           {editingId && (
             <button

@@ -4,6 +4,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { motion } from "framer-motion";
 import { ArrowLeft, Calendar, Clock } from "lucide-react";
 import Footer from "../components/Footer";
+import { Video } from "../components/Media";
 import { fetchBlogBySlug, clearCurrentBlog } from "../redux/slices/blogSlice";
 
 const BackToBlog = ({ className = "" }) => (
@@ -115,10 +116,34 @@ const BlogPost = () => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease: "easeOut", delay: 0.3 }}
         >
-          <p className="text-black/80 leading-relaxed text-base">
+          <p className="text-black/80 leading-relaxed text-base whitespace-pre-line">
             {post.content}
           </p>
         </motion.div>
+
+        {post.media?.length > 0 && (
+          <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {post.media.map((m, i) =>
+              m.type === "video" ? (
+                <Video
+                  key={m._id}
+                  url={m.url}
+                  controls
+                  aria-label={`${post.title}, video ${i + 1}`}
+                  className="sm:col-span-2 w-full max-h-[80vh] bg-black rounded-sm"
+                />
+              ) : (
+                <img
+                  key={m._id}
+                  src={m.url}
+                  alt={`${post.title}, photo ${i + 1}`}
+                  loading="lazy"
+                  className="w-full h-full object-cover rounded-sm sm:last:odd:col-span-2"
+                />
+              ),
+            )}
+          </div>
+        )}
 
         <motion.div
           className="mt-16 pt-8 border-t border-black/10"
