@@ -21,7 +21,8 @@ import {
 } from "lucide-react";
 import Navigation from "../components/Navigation";
 import Footer from "../components/Footer";
-import { Video } from "../components/Media";
+import { Video, FramedImage } from "../components/Media";
+import Lightbox from "../components/Lightbox";
 import mainBg from "../assets/mainbg.jpg";
 import { fetchImages } from "../redux/slices/gallerySlice";
 import { fetchBlogs } from "../redux/slices/blogSlice";
@@ -65,7 +66,14 @@ const BlurText = ({ text, className, isInView }) => {
   );
 };
 
-const GalleryItem = ({ src, title, mediaType, soundOn, onToggleSound }) => (
+const GalleryItem = ({
+  src,
+  title,
+  mediaType,
+  soundOn,
+  onToggleSound,
+  onOpen,
+}) => (
   <div className="relative overflow-hidden rounded-sm group h-full">
     {mediaType === "video" ? (
       <>
@@ -75,7 +83,7 @@ const GalleryItem = ({ src, title, mediaType, soundOn, onToggleSound }) => (
           loop
           muted={!soundOn}
           aria-label={title}
-          className="w-full h-full object-cover"
+          className="w-full h-full object-contain bg-black"
         />
         <button
           type="button"
@@ -87,55 +95,72 @@ const GalleryItem = ({ src, title, mediaType, soundOn, onToggleSound }) => (
         </button>
       </>
     ) : (
-      <img
-        src={src}
-        alt={title}
-        className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-      />
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={`View ${title} full screen`}
+        className="block w-full h-full cursor-zoom-in"
+      >
+        <FramedImage
+          src={src}
+          alt={title}
+          className="w-full h-full"
+          imgClassName="transition-transform duration-500 group-hover:scale-105"
+        />
+      </button>
     )}
     <div className="absolute inset-0 bg-linear-to-t from-black/80 from-5% via-black/20 via-40% to-transparent pointer-events-none" />
-    <h1 className="absolute bottom-4 left-4 text-white text-xl font-semibold">
+    <h1 className="absolute bottom-4 left-4 text-white text-xl font-semibold pointer-events-none">
       {title}
     </h1>
   </div>
 );
 
-const useIsTabletDown = () => {
-  const [isTabletDown, setIsTabletDown] = useState(
-    typeof window !== "undefined" ? window.innerWidth < 640 : false,
-  );
+// 1 item per slide on mobile, 2 x 2 on tablets, 3 x 2 on desktop
+const getPageSize = () => {
+  if (window.innerWidth >= 1024) return 6;
+  if (window.innerWidth >= 640) return 4;
+  return 1;
+};
+
+const usePageSize = () => {
+  const [pageSize, setPageSize] = useState(getPageSize);
 
   useEffect(() => {
-    const check = () => setIsTabletDown(window.innerWidth < 640);
+    const check = () => setPageSize(getPageSize());
     check();
     window.addEventListener("resize", check);
     return () => window.removeEventListener("resize", check);
   }, []);
 
-  return isTabletDown;
+  return pageSize;
 };
 
-const GalleryCarousel = ({ images, interval = 4000 }) => {
-  const isTabletDown = useIsTabletDown();
-  const pageSize = isTabletDown ? 1 : 2;
+const GalleryCarousel = ({ images, interval = 6000 }) => {
+  const pageSize = usePageSize();
   const pageCount = Math.max(1, Math.ceil(images.length / pageSize));
   const [page, setPage] = useState(0);
   const [direction, setDirection] = useState(1);
   const [isPaused, setIsPaused] = useState(false);
   const [soundId, setSoundId] = useState(null); // video playing with sound
+  const [openIndex, setOpenIndex] = useState(null); // image shown full screen
+  const isOpen = openIndex !== null;
+
+  // Videos have their own controls, so the viewer only steps through images
+  const photos = images.filter((img) => img.mediaType !== "video");
 
   useEffect(() => {
     setPage((p) => Math.min(p, pageCount - 1));
   }, [pageCount]);
 
   useEffect(() => {
-    if (pageCount <= 1 || isPaused || soundId) return;
+    if (pageCount <= 1 || isPaused || soundId || isOpen) return;
     const timer = setInterval(() => {
       setDirection(1);
       setPage((p) => (p + 1) % pageCount);
     }, interval);
     return () => clearInterval(timer);
-  }, [pageCount, isPaused, soundId, interval]);
+  }, [pageCount, isPaused, soundId, isOpen, interval]);
 
   const goTo = (newPage, dir) => {
     setDirection(dir);
@@ -167,7 +192,7 @@ const GalleryCarousel = ({ images, interval = 4000 }) => {
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
-      <div className="relative aspect-4/3 sm:aspect-21/9 overflow-hidden">
+      <div className="overflow-hidden">
         <AnimatePresence mode="wait" custom={direction}>
           <motion.div
             key={page}
@@ -177,20 +202,29 @@ const GalleryCarousel = ({ images, interval = 4000 }) => {
             animate="center"
             exit="exit"
             transition={{ duration: 0.4, ease: "easeOut" }}
-            className="absolute inset-0 grid grid-cols-1 sm:grid-cols-2 gap-4"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
           >
             {currentImages.map((img) => (
-              <GalleryItem
-                key={img._id}
-                src={img.imageUrl}
-                title={img.title}
-                mediaType={img.mediaType}
-                soundOn={soundId === img._id}
-                onToggleSound={() =>
-                  setSoundId((id) => (id === img._id ? null : img._id))
-                }
-              />
+              <div key={img._id} className="aspect-4/3">
+                <GalleryItem
+                  src={img.imageUrl}
+                  title={img.title}
+                  mediaType={img.mediaType}
+                  onOpen={() =>
+                    setOpenIndex(photos.findIndex((p) => p._id === img._id))
+                  }
+                  soundOn={soundId === img._id}
+                  onToggleSound={() =>
+                    setSoundId((id) => (id === img._id ? null : img._id))
+                  }
+                />
+              </div>
             ))}
+            {/* Empty slots keep the last slide as tall as the others */}
+            {pageCount > 1 &&
+              Array.from({ length: pageSize - currentImages.length }).map(
+                (_, i) => <div key={`empty-${i}`} className="aspect-4/3" />,
+              )}
           </motion.div>
         </AnimatePresence>
       </div>
@@ -208,6 +242,15 @@ const GalleryCarousel = ({ images, interval = 4000 }) => {
             />
           ))}
         </div>
+      )}
+
+      {isOpen && (
+        <Lightbox
+          images={photos.map((p) => ({ src: p.imageUrl, title: p.title }))}
+          index={openIndex}
+          onChange={setOpenIndex}
+          onClose={() => setOpenIndex(null)}
+        />
       )}
     </div>
   );

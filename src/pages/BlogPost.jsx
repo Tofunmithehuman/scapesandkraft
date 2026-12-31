@@ -1,10 +1,11 @@
 import { useParams, Link } from "react-router-dom";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { motion } from "framer-motion";
 import { ArrowLeft, Calendar, Clock } from "lucide-react";
 import Footer from "../components/Footer";
-import { Video } from "../components/Media";
+import { Video, FramedImage } from "../components/Media";
+import Lightbox from "../components/Lightbox";
 import { fetchBlogBySlug, clearCurrentBlog } from "../redux/slices/blogSlice";
 
 const BackToBlog = ({ className = "" }) => (
@@ -22,6 +23,7 @@ const BlogPost = () => {
   const post = useSelector((state) => state.blog.current);
   const status = useSelector((state) => state.blog.status);
   const error = useSelector((state) => state.blog.error);
+  const [openIndex, setOpenIndex] = useState(null); // image shown full screen
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -53,10 +55,16 @@ const BlogPost = () => {
     Math.round(post.content.split(/\s+/).length / 200),
   );
 
+  // Cover first, then the other images. Videos have their own full screen button.
+  const photos = [
+    post.image,
+    ...(post.media ?? []).filter((m) => m.type === "image").map((m) => m.url),
+  ].map((src) => ({ src, title: post.title }));
+
   return (
     <div className="bg-[#f0f1f2] min-h-screen">
       {/* Header */}
-      <header className="pt-12 pb-16">
+      <header className="pt-12 pb-8">
         <div className="max-w-5xl mx-auto px-6">
           <motion.div
             initial={{ opacity: 0, y: -10 }}
@@ -93,18 +101,21 @@ const BlogPost = () => {
       </header>
 
       {/* Hero image */}
-      <div>
+      <div className="max-w-5xl mx-auto px-6">
         <motion.div
-          className="relative overflow-hidden max-w-5xl mx-auto md:rounded-sm md:mt-12 shadow-lg"
+          className="overflow-hidden rounded-sm shadow-lg aspect-4/3 sm:aspect-2/1"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease: "easeOut", delay: 0.2 }}
         >
-          <img
-            src={post.image}
-            alt={post.title}
-            className="w-full h-full object-cover"
-          />
+          <button
+            type="button"
+            onClick={() => setOpenIndex(0)}
+            aria-label="View cover image full screen"
+            className="block w-full h-full cursor-zoom-in"
+          >
+            <FramedImage src={post.image} alt={post.title} className="w-full h-full" />
+          </button>
         </motion.div>
       </div>
 
@@ -122,7 +133,7 @@ const BlogPost = () => {
         </motion.div>
 
         {post.media?.length > 0 && (
-          <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="mt-12 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 items-start">
             {post.media.map((m, i) =>
               m.type === "video" ? (
                 <Video
@@ -130,16 +141,23 @@ const BlogPost = () => {
                   url={m.url}
                   controls
                   aria-label={`${post.title}, video ${i + 1}`}
-                  className="sm:col-span-2 w-full max-h-[80vh] bg-black rounded-sm"
+                  className="col-span-2 w-full h-auto max-h-[70vh] bg-black rounded-sm"
                 />
               ) : (
-                <img
+                <button
                   key={m._id}
-                  src={m.url}
-                  alt={`${post.title}, photo ${i + 1}`}
-                  loading="lazy"
-                  className="w-full h-full object-cover rounded-sm sm:last:odd:col-span-2"
-                />
+                  type="button"
+                  onClick={() => setOpenIndex(photos.findIndex((p) => p.src === m.url))}
+                  aria-label={`View photo ${i + 1} full screen`}
+                  className="block w-full cursor-zoom-in"
+                >
+                  <img
+                    src={m.url}
+                    alt={`${post.title}, photo ${i + 1}`}
+                    loading="lazy"
+                    className="w-full h-auto rounded-sm hover:opacity-90 transition-opacity"
+                  />
+                </button>
               ),
             )}
           </div>
@@ -156,6 +174,15 @@ const BlogPost = () => {
       </main>
 
       <Footer />
+
+      {openIndex !== null && (
+        <Lightbox
+          images={photos}
+          index={openIndex}
+          onChange={setOpenIndex}
+          onClose={() => setOpenIndex(null)}
+        />
+      )}
     </div>
   );
 };

@@ -9,6 +9,25 @@ export const Video = ({ url, ...props }) => (
   </video>
 );
 
+// Shows the whole image inside a fixed frame, with a blurred copy filling the gaps
+export const FramedImage = ({ src, alt, className = "", imgClassName = "", ...props }) => (
+  <div className={`relative overflow-hidden ${className}`}>
+    <img
+      src={src}
+      alt=""
+      aria-hidden="true"
+      className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl"
+      {...props}
+    />
+    <img
+      src={src}
+      alt={alt}
+      className={`relative w-full h-full object-contain ${imgClassName}`}
+      {...props}
+    />
+  </div>
+);
+
 // Preview of a file that has been picked but not uploaded yet
 export const FilePreview = ({ file, className }) => {
   const ref = useRef(null);
