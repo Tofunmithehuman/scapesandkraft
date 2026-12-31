@@ -196,7 +196,7 @@ const GalleryCarousel = ({ images, interval = 4000 }) => {
       </div>
 
       {pageCount > 1 && (
-        <div className="flex items-center justify-center gap-2 mt-6">
+        <div className="flex flex-wrap items-center justify-center gap-2 mt-6">
           {Array.from({ length: pageCount }).map((_, i) => (
             <button
               key={i}
@@ -528,7 +528,7 @@ const Home = () => {
               </p>
             ) : (
               <motion.div
-                className="flex flex-col sm:flex-row items-stretch justify-between gap-8"
+                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8"
                 initial="hidden"
                 whileInView="visible"
                 viewport={{ once: true, margin: "-100px" }}

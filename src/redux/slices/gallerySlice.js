@@ -2,7 +2,7 @@ import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axiosClient from "../../api/axiosClient";
 import { uploadProgress } from "../../utils/media";
 
-export const MAX_GALLERY_IMAGES = 10;
+export const MAX_GALLERY_IMAGES = 20;
 
 export const fetchImages = createAsyncThunk("gallery/fetchImages", async () => {
   const { data } = await axiosClient.get("/images");

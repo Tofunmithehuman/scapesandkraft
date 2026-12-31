@@ -2,7 +2,7 @@ import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axiosClient from "../../api/axiosClient";
 import { uploadProgress } from "../../utils/media";
 
-export const MAX_BLOG_POSTS = 6;
+export const MAX_BLOG_POSTS = 10;
 
 export const fetchBlogs = createAsyncThunk("blog/fetchBlogs", async () => {
   const { data } = await axiosClient.get("/blogs");
