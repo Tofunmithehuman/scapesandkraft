@@ -1,6 +1,6 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axiosClient from "../../api/axiosClient";
-import { uploadProgress } from "../../utils/media";
+import { uploadFiles, errorMessage } from "../../utils/upload";
 
 export const MAX_BLOG_POSTS = 10;
 
@@ -28,22 +28,23 @@ export const addBlog = createAsyncThunk(
     { rejectWithValue },
   ) => {
     try {
-      const formData = new FormData();
-      formData.append("title", title);
-      formData.append("category", category);
-      formData.append("excerpt", excerpt);
-      formData.append("content", content);
-      if (date) formData.append("date", date);
-      formData.append("image", file);
-      media.forEach((f) => formData.append("media", f));
-      const { data } = await axiosClient.post(
-        "/blogs",
-        formData,
-        uploadProgress(onProgress),
+      const [image, ...extra] = await uploadFiles(
+        [file, ...media],
+        "blog",
+        onProgress,
       );
+      const { data } = await axiosClient.post("/blogs", {
+        title,
+        category,
+        excerpt,
+        content,
+        date,
+        image,
+        media: extra,
+      });
       return data;
     } catch (err) {
-      return rejectWithValue(err.response?.data?.message || "Failed to add blog post.");
+      return rejectWithValue(errorMessage(err, "Failed to add blog post."));
     }
   },
 );
@@ -66,23 +67,25 @@ export const updateBlog = createAsyncThunk(
     { rejectWithValue },
   ) => {
     try {
-      const formData = new FormData();
-      if (title) formData.append("title", title);
-      if (category) formData.append("category", category);
-      if (excerpt) formData.append("excerpt", excerpt);
-      if (content) formData.append("content", content);
-      if (date) formData.append("date", date);
-      if (file) formData.append("image", file);
-      media.forEach((f) => formData.append("media", f));
-      removeMedia.forEach((mediaId) => formData.append("removeMedia", mediaId));
-      const { data } = await axiosClient.put(
-        `/blogs/${id}`,
-        formData,
-        uploadProgress(onProgress),
+      const uploaded = await uploadFiles(
+        file ? [file, ...media] : media,
+        "blog",
+        onProgress,
       );
+      const image = file ? uploaded.shift() : undefined;
+      const { data } = await axiosClient.put(`/blogs/${id}`, {
+        title,
+        category,
+        excerpt,
+        content,
+        date,
+        image,
+        media: uploaded,
+        removeMedia,
+      });
       return data;
     } catch (err) {
-      return rejectWithValue(err.response?.data?.message || "Failed to update blog post.");
+      return rejectWithValue(errorMessage(err, "Failed to update blog post."));
     }
   },
 );
@@ -94,7 +97,9 @@ export const deleteBlog = createAsyncThunk(
       await axiosClient.delete(`/blogs/${id}`);
       return id;
     } catch (err) {
-      return rejectWithValue(err.response?.data?.message || "Failed to delete blog post.");
+      return rejectWithValue(
+        err.response?.data?.message || "Failed to delete blog post.",
+      );
     }
   },
 );

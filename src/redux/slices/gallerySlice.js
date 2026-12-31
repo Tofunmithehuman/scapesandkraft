@@ -1,6 +1,6 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import axiosClient from "../../api/axiosClient";
-import { uploadProgress } from "../../utils/media";
+import { uploadFiles, errorMessage } from "../../utils/upload";
 
 export const MAX_GALLERY_IMAGES = 20;
 
@@ -13,17 +13,11 @@ export const addImage = createAsyncThunk(
   "gallery/addImage",
   async ({ title, file, onProgress }, { rejectWithValue }) => {
     try {
-      const formData = new FormData();
-      formData.append("title", title);
-      formData.append("image", file);
-      const { data } = await axiosClient.post(
-        "/images",
-        formData,
-        uploadProgress(onProgress),
-      );
+      const [image] = await uploadFiles([file], "gallery", onProgress);
+      const { data } = await axiosClient.post("/images", { title, image });
       return data;
     } catch (err) {
-      return rejectWithValue(err.response?.data?.message || "Failed to add image.");
+      return rejectWithValue(errorMessage(err, "Failed to add item."));
     }
   },
 );
@@ -32,17 +26,13 @@ export const updateImage = createAsyncThunk(
   "gallery/updateImage",
   async ({ id, title, file, onProgress }, { rejectWithValue }) => {
     try {
-      const formData = new FormData();
-      if (title) formData.append("title", title);
-      if (file) formData.append("image", file);
-      const { data } = await axiosClient.put(
-        `/images/${id}`,
-        formData,
-        uploadProgress(onProgress),
-      );
+      const [image] = file
+        ? await uploadFiles([file], "gallery", onProgress)
+        : [];
+      const { data } = await axiosClient.put(`/images/${id}`, { title, image });
       return data;
     } catch (err) {
-      return rejectWithValue(err.response?.data?.message || "Failed to update image.");
+      return rejectWithValue(errorMessage(err, "Failed to update item."));
     }
   },
 );
